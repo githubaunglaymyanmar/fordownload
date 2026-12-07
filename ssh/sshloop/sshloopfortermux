@@ -1,0 +1,24 @@
+#!/bin/bash
+
+while true; do
+    screen -X -S b quit
+    screen -wipe b
+
+   # screen -dmS b env SSL_CERT_FILE=$PREFIX/etc/tls/cert.pem cloudflared access tcp --hostname ssh1.aung1.xyz --url localhost:4444
+
+    sleep 3s
+
+    echo "[INFO] Resetting SSH keys..."
+    rm -rf ~/.ssh
+    rm -rf /data/data/com.termux/files/home/.ssh
+
+    echo "[INFO] Launching SSH tunnel..."
+    sshpass -p 'aunglay' ssh -D 1080 -p 4455 root@localhost \
+        -o StrictHostKeyChecking=no \
+        -o UserKnownHostsFile=/dev/null \
+        -o "ServerAliveInterval 10000000" \
+        -o "ServerAliveCountMax 10000000"
+
+    echo "[WARN] SSH disconnected. Restarting loop in 5 seconds..."
+    sleep 5
+done
