@@ -1,0 +1,54 @@
+#!/bin/bash
+
+# Configuration
+STUNNEL_PORT=4455
+SOCKS_PORT=1080
+SSH_USER="root"
+SSH_PASS="aunglay"
+# Android/ARM ဖုန်းများအတွက် chacha20 ပိုမြန်ပြီး၊ x86_64 PC ဆိုရင် aes128-gcm@openssh.com ပြောင်းသုံးနိုင်ပါတယ်
+CIPHER="chacha20-poly1305@openssh.com"
+
+cleanup() {
+    echo -e "\n[INFO] Stopping tunnel..."
+    pkill -f "ssh -D 127.0.0.1:${SOCKS_PORT}" 2>/dev/null
+    exit 0
+}
+trap cleanup SIGINT SIGTERM
+
+while true; do
+    # Stunnel (port 4455) ပွင့်နေမနေ အရင်စစ်မယ် (sleep မလိုဘဲ မြန်မြန်စစ်မယ်)
+    if ! nc -z 127.0.0.1 "$STUNNEL_PORT" 2>/dev/null && ! ss -tln 2>/dev/null | grep -q ":${STUNNEL_PORT} "; then
+        echo "[WARN] Stunnel port $STUNNEL_PORT မပွင့်သေးပါ။ 2 စက္ကန့်အကြာ ပြန်စစ်မယ်..."
+        sleep 2
+        continue
+    fi
+
+    echo "[INFO] Launching fast SSH SOCKS5 tunnel on 127.0.0.1:${SOCKS_PORT}..."
+    sshpass -p "$SSH_PASS" ssh -D "127.0.0.1:${SOCKS_PORT}" -N -p "$STUNNEL_PORT" "${SSH_USER}@127.0.0.1" \
+        -c "$CIPHER" \
+        -o Compression=no \
+        -o TCPKeepAlive=yes \
+        -o ServerAliveInterval=10 \
+        -o ServerAliveCountMax=3 \
+        -o ConnectTimeout=5 \
+        -o IPQoS=throughput \
+        -o ExitOnForwardFailure=yes \
+        -o StrictHostKeyChecking=no \
+        -o UserKnownHostsFile=/dev/null
+
+    echo "[WARN] SSH ပြုတ်ကျသွားပါပြီ။ 2 စက္ကန့်အကြာ ပြန်ချိတ်မယ်..."
+    sleep 2
+done
+
+
+cat << 'EOF' > check_run.sh
+#!/bin/bash
+
+ssh -Q cipher
+
+EOF
+
+
+
+
+#---------------------------
