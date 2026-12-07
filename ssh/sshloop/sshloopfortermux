@@ -14,6 +14,12 @@ while true; do
 
     echo "[INFO] Launching SSH tunnel..."
     sshpass -p 'aunglay' ssh -D 1080 -p 4455 root@localhost \
+         -c chacha20-poly1305@openssh.com \
+          -o Compression=no \
+          -o TCPKeepAlive=yes \
+          -o ServerAliveInterval=15 \
+          -o ServerAliveCountMax=3 \
+         -o IPQoS=throughput \
         -o StrictHostKeyChecking=no \
         -o UserKnownHostsFile=/dev/null \
         -o "ServerAliveInterval 10000000" \
